@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Kegiatan - Raport PAUD</title>
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<div id="navbar"></div>
+<div class="container">
+  <div class="top-actions"><h1>Kegiatan Pembelajaran</h1></div>
+  <p style="color:var(--muted)">Kegiatan di sini tampil di website profil sekolah (promosi PSB).</p>
+  <div id="pesan"></div>
+  <div class="card">
+    <h2>Tambah Kegiatan</h2>
+    <form id="form">
+      <label>Judul</label><input type="text" id="judul" placeholder="contoh: Belajar menanam kangkung" required>
+      <label>Tanggal</label><input type="date" id="tanggal">
+      <label>Keterangan singkat</label><textarea id="deskripsi" rows="3"></textarea>
+      <label>Foto</label><input type="file" id="foto" accept="image/*">
+      <div style="margin-top:16px"><button class="btn" type="submit" id="btnSimpan">Simpan</button></div>
+    </form>
+  </div>
+  <div class="card">
+    <table>
+      <tr><th>Foto</th><th>Kegiatan</th><th>Status</th><th>Aksi</th></tr>
+      <tbody id="tbody"><tr><td colspan="4" class="empty">Memuat...</td></tr></tbody>
+    </table>
+  </div>
+</div>
+<footer>Aplikasi Raport PAUD &middot; TAAM Nurul Iman &middot; ditenagai Supabase</footer>
+<script type="module">
+  import { wajibLogin, supabase, unggahGambar, tanggalIndo, escapeHtml } from './js/supabase-init.js';
+  import { renderNavbar } from './js/navbar.js';
+  await wajibLogin();
+  renderNavbar('kegiatan');
+  const $ = id => document.getElementById(id);
+  const info = (t, err) => $('pesan').innerHTML = `<div class="alert ${err ? 'error' : 'success'}">${escapeHtml(t)}</div>`;
+  let data = [];
+
+  async function muat() {
+    const r = await supabase.from('kegiatan').select('*').order('tanggal', { ascending: false });
+    if (r.error) { $('tbody').innerHTML = `<tr><td colspan="4" class="empty">Gagal memuat: ${escapeHtml(r.error.message)}. Sudah menjalankan SETUP-KEGIATAN.sql?</td></tr>`; return; }
+    data = r.data || [];
+    $('tbody').innerHTML = data.length ? data.map(k => `<tr>
+      <td>${k.foto_url ? `<img src="${escapeHtml(k.foto_url)}" style="width:70px;height:54px;object-fit:cover;border-radius:8px">` : '-'}</td>
+      <td><b>${escapeHtml(k.judul)}</b><br><small>${tanggalIndo(k.tanggal)}</small></td>
+      <td>${k.tampil ? 'Tampil' : 'Disembunyikan'}</td>
+      <td class="actions"><button class="btn small ghost" data-t="${k.id}">${k.tampil ? 'Sembunyikan' : 'Tampilkan'}</button>
+          <button class="btn small ghost" data-h="${k.id}">Hapus</button></td></tr>`).join('')
+      : '<tr><td colspan="4" class="empty">Belum ada kegiatan.</td></tr>';
+  }
+
+  $('form').addEventListener('submit', async e => {
+    e.preventDefault();
+    const btn = $('btnSimpan'); btn.disabled = true; btn.textContent = 'Menyimpan...';
+    try {
+      const foto_url = await unggahGambar($('foto').files[0], 'kegiatan');
+      const { error } = await supabase.from('kegiatan').insert({
+        judul: $('judul').value.trim(), deskripsi: $('deskripsi').value.trim(),
+        tanggal: $('tanggal').value || null, foto_url });
+      if (error) throw error;
+      $('form').reset(); info('Kegiatan tersimpan.'); muat();
+    } catch (err) { info('Gagal menyimpan: ' + err.message, true); }
+    btn.disabled = false; btn.textContent = 'Simpan';
+  });
+
+  $('tbody').addEventListener('click', async e => {
+    const t = e.target.dataset.t, h = e.target.dataset.h;
+    if (t) { const k = data.find(x => x.id === t); await supabase.from('kegiatan').update({ tampil: !k.tampil }).eq('id', t); muat(); }
+    if (h && confirm('Hapus kegiatan ini?')) { await supabase.from('kegiatan').delete().eq('id', h); muat(); }
+  });
+  muat();
+</script>
+</body>
+</html>

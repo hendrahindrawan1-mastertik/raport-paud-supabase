@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="id"><head><meta charset="UTF-8"><title>Cetak Biodata Siswa</title>
+<link rel="stylesheet" href="assets/cetak-data.css"></head>
+<body>
+<div class="toolbar"><button onclick="print()">Cetak / Simpan PDF</button><a href="siswa.html">&larr; Kembali</a></div>
+<div id="konten"><div class="msg">Memuat...</div></div>
+<script type="module">
+import { wajibLogin, supabase, tanggalIndo, escapeHtml as e } from './js/supabase-init.js';
+await wajibLogin();
+const id = new URLSearchParams(location.search).get('siswa_id');
+const el = document.getElementById('konten');
+const { data: s } = id ? await supabase.from('siswa').select('*').eq('id', id).single() : {};
+if (!s) { el.innerHTML = '<div class="msg">Data siswa tidak ditemukan.</div>'; throw 0; }
+const { data: sk } = await supabase.from('sekolah').select('*').eq('id', 1).single();
+let kelas = '-';
+if (s.kelas_id) { const r = await supabase.from('kelas').select('nama_kelas').eq('id', s.kelas_id).single(); kelas = r.data?.nama_kelas || '-'; }
+const ttl = [s.tempat_lahir, s.tanggal_lahir ? tanggalIndo(s.tanggal_lahir) : ''].filter(Boolean).join(', ') || '-';
+const baris = [['Nama Lengkap', s.nama], ['Jenis Kelamin', s.jenis_kelamin], ['NIS / NISN', `${s.nis || '-'} / ${s.nisn || '-'}`],
+  ['Tempat, Tanggal Lahir', ttl], ['Agama', s.agama], ['Anak ke- / Jumlah Saudara', `${s.anak_ke || '-'} / ${s.jumlah_saudara || '-'}`],
+  ['Nama Ayah', s.nama_ayah], ['Pekerjaan Ayah', s.pekerjaan_ayah], ['Nama Ibu', s.nama_ibu], ['Pekerjaan Ibu', s.pekerjaan_ibu],
+  ['Alamat', s.alamat], ['Kelas', kelas], ['Tahun Ajaran', s.tahun_ajaran]];
+el.innerHTML = `<div class="sheet">
+ <div class="kop">${sk?.logo_url ? `<img class="logo" src="${sk.logo_url}">` : ''}
+  <div class="teks-kop"><div class="yayasan">${e(sk?.nama_yayasan) || ''}</div><div class="sekolah">${e(sk?.nama_sekolah) || ''}</div>
+  <div class="info">${e(sk?.izin) || ''} &nbsp; NPSN : ${e(sk?.npsn) || ''}</div><div class="info">Alamat : ${e(sk?.alamat) || ''}</div></div>
+  ${sk?.logo_yayasan_url ? `<img class="logo" src="${sk.logo_yayasan_url}">` : ''}</div>
+ <hr class="garis-kop"><div class="judul">BIODATA PESERTA DIDIK</div>
+ <div style="display:flex;gap:6mm"><table class="id" style="flex:1">${baris.map(([l, v]) => `<tr><td class="l">${l}</td><td class="t">:</td><td>${e(v) || '-'}</td></tr>`).join('')}</table>
+ ${s.foto_url ? `<img class="foto" src="${e(s.foto_url)}">` : '<div class="foto"></div>'}</div>
+ <div class="ttd">${e(sk?.kota) || ''}, ${tanggalIndo(new Date().toISOString().slice(0, 10))}<br>Kepala Sekolah<div class="nm">${e(sk?.kepala_sekolah) || '..............................'}</div></div></div>`;
+document.title = 'Biodata - ' + s.nama;
+</script></body></html>

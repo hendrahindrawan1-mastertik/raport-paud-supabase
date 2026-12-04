@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="id"><head><meta charset="UTF-8"><title>Rekap Data Siswa</title>
+<link rel="stylesheet" href="assets/cetak-data.css">
+<style>@page{size:330mm 215mm;margin:10mm}@media screen{.sheet{width:330mm;min-height:0}}</style></head>
+<body>
+<div class="toolbar"><button onclick="print()">Cetak / Simpan PDF</button><a href="siswa.html">&larr; Kembali</a>
+<select id="fKelas"><option value="">Semua kelas</option></select><select id="fTahun"><option value="">Semua tahun ajaran</option></select></div>
+<div id="konten"><div class="msg">Memuat...</div></div>
+<script type="module">
+import { wajibLogin, supabase, tanggalIndo, escapeHtml as e } from './js/supabase-init.js';
+await wajibLogin();
+const [{ data: siswa }, { data: kelas }, { data: sk }] = await Promise.all([
+  supabase.from('siswa').select('*').order('nama'), supabase.from('kelas').select('*').order('nama_kelas'),
+  supabase.from('sekolah').select('*').eq('id', 1).single()]);
+const namaKelas = Object.fromEntries((kelas || []).map(k => [k.id, k.nama_kelas]));
+const $ = id => document.getElementById(id);
+(kelas || []).forEach(k => $('fKelas').add(new Option(k.nama_kelas, k.id)));
+[...new Set((siswa || []).map(s => s.tahun_ajaran).filter(Boolean))].sort().forEach(t => $('fTahun').add(new Option(t, t)));
+function tampil() {
+  const fk = $('fKelas').value, ft = $('fTahun').value;
+  const d = (siswa || []).filter(s => (!fk || s.kelas_id === fk) && (!ft || s.tahun_ajaran === ft));
+  const judul = 'REKAP DATA PESERTA DIDIK' + (fk ? ' — KELAS ' + namaKelas[fk].toUpperCase() : '') + (ft ? ' — T.A. ' + ft : '');
+  $('konten').innerHTML = `<div class="sheet">
+   <div class="teks-kop"><div class="yayasan">${e(sk?.nama_yayasan) || ''}</div><div class="sekolah">${e(sk?.nama_sekolah) || ''}</div><div class="info">Alamat : ${e(sk?.alamat) || ''}</div></div>
+   <hr class="garis-kop"><div class="judul">${e(judul)}</div>
+   <table class="rekap"><tr><th>No</th><th>Nama</th><th>L/P</th><th>NIS / NISN</th><th>Tempat, Tanggal Lahir</th><th>Agama</th><th>Kelas</th><th>Nama Ayah</th><th>Nama Ibu</th><th>Alamat</th></tr>
+   ${d.map((s, i) => `<tr><td>${i + 1}</td><td>${e(s.nama)}</td><td>${e((s.jenis_kelamin || '').charAt(0))}</td><td>${e(s.nis) || '-'} / ${e(s.nisn) || '-'}</td>
+   <td>${e(s.tempat_lahir) || ''}${s.tanggal_lahir ? ', ' + tanggalIndo(s.tanggal_lahir) : ''}</td><td>${e(s.agama)}</td><td>${e(namaKelas[s.kelas_id]) || '-'}</td>
+   <td>${e(s.nama_ayah)}</td><td>${e(s.nama_ibu)}</td><td>${e(s.alamat)}</td></tr>`).join('') || '<tr><td colspan="10" align="center">Tidak ada data.</td></tr>'}</table>
+   <p style="margin-top:4mm">Jumlah: <b>${d.length}</b> siswa</p>
+   <div class="ttd">${e(sk?.kota) || ''}, ${tanggalIndo(new Date().toISOString().slice(0, 10))}<br>Kepala Sekolah<div class="nm">${e(sk?.kepala_sekolah) || '..............................'}</div></div></div>`;
+}
+$('fKelas').onchange = $('fTahun').onchange = tampil; tampil();
+</script></body></html>
