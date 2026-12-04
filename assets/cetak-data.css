@@ -1,0 +1,16 @@
+@page{size:215mm 330mm;margin:10mm}
+*{box-sizing:border-box}body{font-family:Arial,Helvetica,sans-serif;color:#111;margin:0;background:#e9ece9;font-size:12pt;line-height:1.25}
+.toolbar{position:sticky;top:0;z-index:10;background:#1f4d36;padding:12px 20px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.toolbar button,.toolbar a,.toolbar select{background:#2f6f4f;color:#fff;border:none;padding:9px 14px;border-radius:6px;font-weight:600;cursor:pointer;text-decoration:none;font-size:.9rem}
+.toolbar select{background:#fff;color:#111}
+.sheet{background:#fff;width:215mm;min-height:330mm;margin:16px auto;padding:10mm;box-shadow:0 0 8px #0003}
+.kop{display:flex;align-items:center;gap:3mm}.kop img.logo{width:26mm;height:26mm;object-fit:contain}
+.teks-kop{text-align:center;flex:1}.yayasan,.sekolah{font-weight:bold;font-size:15pt}.info{font-weight:bold;font-size:9.5pt;margin-top:2px}
+.garis-kop{border:none;border-top:.7mm solid #111;border-bottom:.3mm solid #111;height:1.6mm;margin:3mm 0}
+.judul{text-align:center;font-weight:bold;font-size:14pt;margin:4mm 0}
+table.id{width:100%;border-collapse:collapse}table.id td{padding:1.6mm 1mm;vertical-align:top}.id .l{width:48mm;font-weight:bold}.id .t{width:5mm}
+.foto{width:30mm;height:40mm;border:1px solid #111;object-fit:cover;display:block}
+.ttd{margin:14mm 0 0 auto;width:75mm;text-align:center}.ttd .nm{margin-top:20mm;font-weight:bold;text-decoration:underline}
+table.rekap{width:100%;border-collapse:collapse;font-size:10pt}table.rekap th,table.rekap td{border:1px solid #111;padding:1.5mm 2mm;vertical-align:top}table.rekap th{background:#eee}
+.msg{text-align:center;padding:40px;font-family:Arial}
+@media print{body{background:#fff}.toolbar{display:none}.sheet{box-shadow:none;margin:0;width:auto;min-height:0;padding:0}}
